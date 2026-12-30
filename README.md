@@ -21,7 +21,7 @@ uvicorn app.main:app
 
 Open http://127.0.0.1:8000. Sample data loads by itself. To use your own, choose a goal and a kind of business, download the CSV template, and upload past offers.
 
-### In GitHub Codespaces, without a repository
+### In GitHub Codespaces: free, no payment card, no repository
 
 1. Open https://github.com/codespaces/templates and choose **Blank**.
 2. Drag `RecovPilot.zip` into the file list.
@@ -33,11 +33,13 @@ pip install -q uv
 uv run --no-project --with-requirements requirements.txt uvicorn app.main:app
 ```
 
-4. Open port 8000 from the **Ports** tab. Only you can open that address unless you make the port public.
+4. Open port 8000 from the **Ports** tab. Only you can open that address. To open it on a phone or share it, right-click the port and set **Port Visibility** to **Public**. Visitors see a GitHub warning page first and select **Continue**.
+
+A free GitHub account includes 120 core-hours a month, which is 60 hours on the smallest (2-core) machine. Without a card on file, GitHub blocks further use when they run out instead of charging. The codespace stops after 30 minutes without activity by default, which clears uploads and disconnects shops. This suits demos and testing, not a site that must stay up.
 
 Stop the codespace when you finish, because running time counts against your free monthly hours. If these files are in a repository, a codespace made from it installs and starts by itself.
 
-### As a live site on Google Cloud Run, without GitHub
+### As a live site on Google Cloud Run, if you have a payment card
 
 Cloud Run is the cheapest host found that fits this app and takes files without a Git repository. It needs a Google account with a payment card. The free monthly allowance covers about 50 hours of active work, so a demo should cost close to nothing. Storing the app image can cost a few rupees a month.
 
