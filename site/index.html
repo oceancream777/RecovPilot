@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<title>RecovPilot discount calculator</title>
+<meta name="claude:search" content="A discount calculator for any business that sells online, with two goals: keep customers coming back when a rival competes for them, and find the smallest discount that gets a cash on delivery shopper to pay part or all online. One measuring tape shows what the brand gives today, what rivals show, and what a causal model suggests. Also called an offer optimiser, prepaid discount or retention coupon calculator. White page with a marigold tape measure and plum text.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="top wrap">
+  <strong class="brand">RecovPilot</strong>
+  <a class="own" href="#your-data">Use your own data</a>
+  <div class="switch" id="goals" role="group" aria-label="Goal"></div>
+</header>
+
+<main>
+  <section class="tool">
+    <div class="wrap grid">
+      <form id="case" aria-label="The customer"></form>
+      <div class="answer" aria-live="polite">
+        <h1 id="question">How much discount is enough?</h1>
+        <div id="offer" class="offers"><p class="offer">&nbsp;</p></div>
+        <p id="reason">Loading the demo.</p>
+        <div id="tape" class="tape"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap" id="ladder-section">
+    <h2>What you would earn at each offer</h2>
+    <p class="lead" id="ladder-lead"></p>
+    <div id="ladder"></div>
+  </section>
+
+  <section class="proof">
+    <div class="wrap">
+      <h2 id="proof-title">Does it beat what you do today?</h2>
+      <p class="lead" id="proof-lead"></p>
+      <div id="proof"></div>
+      <h3>Where an offer changes the outcome</h3>
+      <p class="lead" id="segment-lead"></p>
+      <div id="segments"></div>
+    </div>
+  </section>
+
+  <section class="wrap" id="rivals-section">
+    <h2>What rivals are showing</h2>
+    <p class="lead">These are public offers, not private pricing. Most apply only to some users or products, so check them before you act.</p>
+    <div id="rivals"></div>
+    <form id="rival-form" class="row" hidden>
+      <label>Rival<input id="rival-name" maxlength="40" required></label>
+      <label>Discount<input id="rival-amount" type="number" min="1" max="10000" step="any" required></label>
+      <label>Type<select id="rival-type"><option value="pct">% off</option><option value="flat">₹ off</option></select></label>
+      <label>Most it gives, ₹<input id="rival-cap" type="number" min="1" step="any" placeholder="No limit"></label>
+      <label>Smallest order, ₹<input id="rival-min" type="number" min="0" step="any" value="0"></label>
+      <button type="submit">Add offer</button>
+      <p class="error" id="rival-error" role="alert"></p>
+    </form>
+  </section>
+
+  <section class="wrap" id="your-data">
+    <h2>Use your own data</h2>
+    <div class="grid even">
+      <div>
+        <p>Upload past orders as a CSV: what each customer was offered and what they did next. The engine learns from your customers, at the discount levels you really used, and replaces the demo.</p>
+        <p id="hosted-note" hidden>This shared demo cannot take uploads. Run the project on your own server to use your data. The steps are in the project README.</p>
+        <form id="upload" hidden>
+          <label>Past offers (CSV, up to 8 MB)<input id="file" type="file" accept=".csv,text/csv" required></label>
+          <p><a id="template" href="#">Download the CSV template</a></p>
+          <div class="row">
+            <label>Margin before discount, %<input id="margin" type="number" min="1" max="95" step="any"></label>
+            <label><span id="failure-label">Cost of a failed order, ₹</span><input id="failure" type="number" min="0" max="5000" step="any"></label>
+            <label>Discount you pay for, %<input id="funded" type="number" min="0" max="100" step="any"></label>
+          </div>
+          <button type="submit" id="upload-button">Upload and learn</button>
+          <button type="button" id="delete" class="quiet" hidden>Delete my data now</button>
+          <p id="upload-status" role="status"></p>
+        </form>
+      </div>
+      <ul class="facts">
+        <li><b>Nothing is saved in the browser.</b> No cookies, no local storage. Reloading the page ends your session.</li>
+        <li><b>Your file is never written to disk.</b> The server reads it in memory and lets it go once the engine has learned.</li>
+        <li><b>Names, phones and emails are not needed.</b> Columns the engine does not use are dropped. Customer IDs are scrambled, used once to spot abuse, then dropped.</li>
+        <li><b>Data is gone within an hour.</b> Connecting a shop keeps it for up to 12 hours while this page is open. You can delete it sooner. Other businesses never see it.</li>
+      </ul>
+    </div>
+    <div id="notes"></div>
+  </section>
+
+  <section class="wrap" id="carts-section">
+    <h2>Win back abandoned carts</h2>
+    <p class="lead">A small script on your checkout tells RecovPilot when someone leaves without paying. You approve the discount, then send a Razorpay link by WhatsApp or SMS. You can also show the discount at checkout, before they leave.</p>
+    <p id="carts-note" hidden>This shared demo cannot connect an account. Run the project on your own server to try it. The steps are in the project README.</p>
+    <form id="connect" hidden>
+      <div class="row">
+        <label>Shop name<input id="shop-name" maxlength="60" required></label>
+        <label>Razorpay test key ID<input id="key-id" maxlength="60" placeholder="rzp_test_…" pattern="rzp_test_\w+" title="A key that starts with rzp_test_" autocomplete="off" spellcheck="false" required></label>
+        <label>Razorpay test key secret<input id="key-secret" type="password" minlength="8" maxlength="80" autocomplete="off" required></label>
+      </div>
+      <p>Find these in the Razorpay Dashboard, in Test Mode, under API keys. They stay in this server's memory, are never saved, and go when you disconnect or close this page.</p>
+      <button type="submit" id="connect-button">Connect test account</button>
+      <p class="error" id="connect-error" role="alert"></p>
+    </form>
+    <div id="shop" hidden>
+      <p id="shop-status"></p>
+      <form id="shop-settings" class="row">
+        <label>Treat a cart as abandoned after, minutes<input id="wait" type="number" min="0" max="1440" step="any" required></label>
+        <label>Largest discount allowed, %<input id="max-pct" type="number" min="0" max="90" step="any" required></label>
+        <label class="check"><input id="at-checkout" type="checkbox"> Show the discount at checkout without asking me each time</label>
+        <button type="submit">Save settings</button>
+      </form>
+      <div class="row links">
+        <a id="test-shop" target="_blank" rel="noopener">Open the test shop</a>
+        <button type="button" id="disconnect" class="quiet">Disconnect</button>
+      </div>
+      <details><summary>Add the plugin to your checkout</summary><pre id="snippet" tabindex="0"></pre></details>
+      <h3>Carts</h3>
+      <p class="error" id="cart-error" role="alert"></p>
+      <div id="carts"></div>
+    </div>
+  </section>
+</main>
+<footer class="wrap"><p id="source"></p></footer>
+<script src="app.js"></script>
+</body>
+</html>

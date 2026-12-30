@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<title>Test shop checkout</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<main class="wrap shop">
+  <p class="lead">A pretend checkout for trying the plugin. Nothing is for sale.</p>
+  <h1 id="title">Test shop</h1>
+  <p id="summary"></p>
+  <form id="checkout" hidden>
+    <label>Name<input id="name" maxlength="60" autocomplete="name" required></label>
+    <label>Mobile number<input id="phone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" required></label>
+    <button type="submit">Go to payment</button>
+  </form>
+  <div id="payment" hidden>
+    <div data-recovpilot-offer></div>
+    <div class="row">
+      <button type="button" class="quiet" id="buy">Order without the offer</button>
+      <button type="button" class="quiet" id="leave">Leave without paying</button>
+    </div>
+  </div>
+  <p id="status" role="status"></p>
+</main>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const shop = new URLSearchParams(location.search).get('shop') ?? '';
+  const base = `api/v1/discounts/shops/${encodeURIComponent(shop)}`;
+  let cart = null;
+  const finish = message => { $('payment').hidden = true; $('status').textContent = message; };
+
+  // A real shop's own server would build and sign this cart.
+  const sampleOrder = async () => {
+    const response = await fetch(`${base}/sample-order`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: $('name').value, phone: $('phone').value }),
+    });
+    if (!response.ok) throw new Error('This shop is no longer connected.');
+    return response.json();
+  };
+
+  $('checkout').addEventListener('submit', async event => {
+    event.preventDefault();
+    $('status').textContent = '';
+    try {
+      cart = await sampleOrder();
+      await RecovPilot.cart(cart);
+      $('checkout').hidden = true;
+      $('payment').hidden = false;
+    } catch (error) { $('status').textContent = error.message; }
+  });
+  $('buy').addEventListener('click', async () => { await RecovPilot.done(cart.id); finish('Order placed. RecovPilot will not follow up.'); });
+  $('leave').addEventListener('click', () => finish('Cart left behind. It is now in the RecovPilot cart list.'));
+
+  (async () => {
+    const response = await fetch(base).catch(() => null);
+    if (!response?.ok) { $('status').textContent = 'This shop is not connected. Open the test shop from the RecovPilot page.'; return; }
+    const about = await response.json();
+    $('title').textContent = about.name;
+    $('summary').textContent = `Test order: ₹${about.order_value.toLocaleString('en-IN')}`;
+    const plugin = document.createElement('script');
+    plugin.src = 'plugin.js';
+    plugin.dataset.shop = shop;
+    plugin.addEventListener('load', () => { $('checkout').hidden = false; });
+    document.body.append(plugin);
+  })();
+}
+</script>
+</body>
+</html>

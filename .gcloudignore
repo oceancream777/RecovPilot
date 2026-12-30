@@ -1,0 +1,12 @@
+.git
+.github
+.venv
+venv
+.env
+.env.*
+!.env.example
+rzp_api.env
+*.db
+__pycache__
+frontend
+tests
