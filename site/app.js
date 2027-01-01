@@ -118,6 +118,7 @@
         : `${share(least.chance)} of customers like this come back without one.`);
     }
     drawTape(quote, pick);
+    drawResults(quote, pick);
 
     const most = Math.max(1, ...quote.ladder.map(item => item.profit));
     $('ladder-lead').textContent = pick.pct
@@ -128,6 +129,85 @@
       h('div', {}, item.label, h('em', {}, prepaid ? `${share(item.convinced)} pay online, ${share(item.completion)} kept` : `${share(item.completion)} order again`)),
       h('div', { className: 'bar', style: { width: `${Math.max(0, item.profit) / most * 100}%` } }),
       h('div', { className: 'num' }, inr(item.profit, 1), h('em', {}, `${item.past_orders.toLocaleString('en-IN')} past ${about().goal.unit}`)))));
+  };
+
+  // ---- results tables: past, present, rivals, suggestion, then by customer type ----
+  const present = {};          // setup -> the offer the seller gives now
+  const quoteFor = values => session()
+    ? send('/quote', 'POST', { case: values })
+    : Promise.resolve(demo[setup].quotes[about().features.map(feature => values[feature.name]).join('|')]);
+  const GROUPS = {
+    prepaid: [
+      ['First order, metro', { past_orders: 0, refused_orders: 0, city_tier: 1 }],
+      ['First order, tier 3 or smaller', { past_orders: 0, refused_orders: 0, city_tier: 3 }],
+      ['Ordered twice before, tier 2', { past_orders: 2, refused_orders: 0, city_tier: 2 }],
+      ['Loyal, 8 or more orders, metro', { past_orders: 8, refused_orders: 0, city_tier: 1 }],
+      ['Refused a parcel before, tier 2', { past_orders: 2, refused_orders: 1, city_tier: 2 }],
+    ],
+    retention: [
+      ['Knows the item, you are 20% dearer', { knows_item: 1, price_gap_pct: 20, bad_last_order: 0 }],
+      ['Knows the item, you are 10% dearer', { knows_item: 1, price_gap_pct: 10, bad_last_order: 0 }],
+      ['Knows the item, same price as rival', { knows_item: 1, price_gap_pct: 0, bad_last_order: 0 }],
+      ['Still deciding, you are 10% dearer', { knows_item: 0, price_gap_pct: 10, bad_last_order: 0 }],
+      ['Last order went wrong', { knows_item: 1, price_gap_pct: 10, bad_last_order: 1 }],
+    ],
+  };
+  const needed = least => !least ? '—'
+    : least.pct === null ? `No tested discount works (up to ${least.largest_pct}%)`
+    : least.pct === 0 ? 'Not needed'
+    : `${least.tested ? '' : 'About '}${least.pct}% off (${inr(least.amount)})`;
+  const cell = (text, extra) => h('td', {}, text, extra ? h('small', {}, extra) : null);
+  const money = (value, at) => h('td', { className: 'num' }, inr(value, 1), at ? h('small', {}, at) : null);
+  const vsNone = (value, none) => h('td', { className: 'num' }, Math.abs(value - none) < 0.5 ? 'Same' : `${value > none ? '+' : '−'}${inr(Math.abs(value - none), 1).replace('−', '')}`);
+
+  const drawResults = async (quote, pick) => {
+    const prepaid = about().goal.id === 'prepaid';
+    const share = value => `${Math.round(value * 100)}%`;
+    const chance = item => prepaid ? `${share(item.convinced)} pay online` : `${share(item.completion)} order again`;
+    const none = quote.ladder[0];
+    const past = quote.history;
+    const byLabel = quote.ladder.find(item => item.label === past.most_common) ?? none;
+    const now = quote.ladder.find(item => item.id === present[setup]) ?? byLabel;
+    const select = h('select', { 'aria-label': 'What you offer now' }, ...quote.ladder.map(item => h('option', { value: item.id, selected: item.id === now.id }, item.label)));
+    select.addEventListener('change', () => { present[setup] = select.value; drawResults(quote, pick); });
+    const rivals = quote.rivals.length ? quote.rivals.map(rival => h('tr', {},
+      h('th', { scope: 'row' }, `Competitor: ${rival.rival}`),
+      cell(`${inr(rival.amount)} off (${pct(rival.pct)})`, rival.label), cell('—'),
+      money(rival.profit, rival.beyond_tested ? 'at most, beyond your tested levels' : 'if you matched it'), vsNone(rival.profit, none.profit)))
+      : [h('tr', {}, h('th', { scope: 'row' }, 'Competitors'), h('td', { colSpan: 4, className: 'no' }, session() ? 'No rival offers yet. Add them under What rivals are showing.' : 'No rival offers preset for this kind of business.'))];
+    $('results').replaceChildren(
+      h('thead', {}, h('tr', {}, h('th', {}, ''), h('th', {}, 'Discount'), h('th', {}, 'Chance it works'), h('th', { className: 'num' }, 'Expected profit per order'), h('th', { className: 'num' }, 'Against no offer'))),
+      h('tbody', {},
+        h('tr', {}, h('th', { scope: 'row' }, 'Your past'), cell(`${inr(past.average_inr)} off on average`, `Most often: ${past.most_common} (${Math.round(past.most_common_share)}% of ${past.orders.toLocaleString('en-IN')} similar orders)`), cell('—'), money(past.profit, 'your past mix'), vsNone(past.profit, none.profit)),
+        h('tr', {}, h('th', { scope: 'row' }, 'Your present'), h('td', {}, select, h('small', {}, 'Choose what you give now')), cell(chance(now)), money(now.profit), vsNone(now.profit, none.profit)),
+        ...rivals,
+        h('tr', { className: 'us' }, h('th', { scope: 'row' }, 'Our suggestion'), cell(h('b', {}, pick.pct ? `${pick.label} (${inr(pick.discount_inr)})` : 'No discount'), quote.held_back ? 'Held back: three or more refused parcels' : null), cell(chance(pick)), money(pick.profit), vsNone(pick.profit, none.profit))));
+
+    const mine = request;
+    const base = { ...cases[setup] };
+    const groups = GROUPS[about().goal.id];
+    $('groups-title').textContent = prepaid ? 'Paying 20% now or in full: discount needed, by customer type' : 'Keeping customers: the smallest discount needed, by customer type';
+    $('groups-lead').textContent = `Each row is a ${inr(base.order_value)} order, learned from ${session() && workspace().source === 'upload' ? 'your' : 'the'} order history. “Not needed” means more than half do it without a discount. The smallest discount that works can still earn less than giving nothing, so the last column shows what pays.`;
+    let quotes;
+    try { quotes = await Promise.all(groups.map(([, values]) => quoteFor({ ...base, ...values }))); } catch { return; }
+    if (mine !== request) return;
+    const rows = groups.map(([label], i) => {
+      const q = quotes[i];
+      if (!q) return h('tr', {}, h('th', { scope: 'row' }, label), h('td', { colSpan: 3, className: 'no' }, 'Not in the demo grid'));
+      const best = q.ladder.find(item => item.id === q.suggested);
+      const bestCell = cell(best.pct ? best.label : 'No discount', best.pct ? `+${inr(best.gain, 1)} an order against no offer` : null);
+      if (prepaid) {
+        const part = q.minimums.find(m => m.mode === 'part');
+        const full = q.minimums.find(m => m.mode === 'full');
+        return h('tr', {}, h('th', { scope: 'row' }, label), cell(needed(part)), cell(needed(full)), bestCell);
+      }
+      return h('tr', {}, h('th', { scope: 'row' }, label), cell(needed(q.minimums[0])), bestCell, cell(chance(q.ladder[0]), 'without any offer'));
+    });
+    $('groups').replaceChildren(
+      h('thead', {}, h('tr', {}, h('th', {}, 'Customer type'),
+        ...(prepaid ? [h('th', {}, 'To pay 20% now'), h('th', {}, 'To pay in full'), h('th', {}, 'Best for profit')]
+          : [h('th', {}, 'Smallest discount that keeps them'), h('th', {}, 'Best for profit'), h('th', {}, 'Come back anyway')]))),
+      h('tbody', {}, ...rows));
   };
 
   const drawTape = (quote, pick) => {

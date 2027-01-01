@@ -12,6 +12,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.discounts.engine import CONVINCED_AT, DiscountEngine
 from app.discounts.goals import SETUPS, RivalOffer, Setup
+from app.discounts.prior import load_prior
 from app.discounts.history import (
     History,
     HistoryError,
@@ -99,7 +100,7 @@ def describe_setup(setup: Setup) -> dict[str, Any]:
 
 
 def _open(setup: Setup, history: History, source: str, economics: Economics) -> dict[str, Any]:
-    engine = DiscountEngine(setup, **economics.model_dump()).fit(history)
+    engine = DiscountEngine(setup, **economics.model_dump(), prior=load_prior()).fit(history)
     workspace = Workspace(
         engine=engine, source=source, notes=history.notes,
         quarantined=history.quarantined, expires_at=time.monotonic() + LIFETIME_SECONDS,

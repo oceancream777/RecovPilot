@@ -22,6 +22,7 @@ from sklearn.preprocessing import StandardScaler
 
 from app.discounts.goals import PRICE_PARITY_PCT, RivalOffer, Setup
 from app.discounts.history import History
+from app.discounts.prior import SHRINK_K, DiscountPrior, blend_weights
 from app.learner import _PaymentProbabilityModel
 
 MIN_GAIN_INR = 2.0
@@ -53,8 +54,14 @@ class DiscountEngine:
         failure_cost: float | None = None,
         funded_share: float | None = None,
         random_state: int = 42,
+        prior: DiscountPrior | None = None,
+        shrink_k: float = SHRINK_K,
     ) -> None:
         self.setup = setup
+        # A starting model trained across many shops; see prior.py. None keeps the
+        # original behaviour: this seller's file alone.
+        self.prior = prior if prior is not None and prior.covers(setup) else None
+        self.shrink_k = shrink_k
         self.prepaid = setup.goal.part_payment
         self.margin = (setup.business.margin_pct if margin_pct is None else margin_pct) / 100.0
         self.failure_cost = setup.business.failure_cost if failure_cost is None else failure_cost
@@ -91,6 +98,7 @@ class DiscountEngine:
         # When winning the order is the goal, being convinced is the outcome.
         self._convinced = learner("convinced") if self.prepaid else self._completed
         self._spent = learner("spent")
+        self._fit_counts = rows["offer"].value_counts().to_dict()
 
     def _predict(self, rows: pd.DataFrame) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Chance of success, of using the discount, and of being convinced, per rung."""
@@ -101,6 +109,13 @@ class DiscountEngine:
 
         completed, spent = chances(self._completed), chances(self._spent)
         convinced = chances(self._convinced) if self.prepaid else completed
+        if self.prior is not None:
+            # Empirical-Bayes shrinkage towards the cross-shop prior, level by level.
+            w = blend_weights(self._fit_counts, self.offers, self.shrink_k)[None, :]
+            base = self.prior.chances(self.setup, rows, self.offers)
+            completed = w * completed + (1 - w) * base["completed"]
+            spent = w * spent + (1 - w) * base["spent"]
+            convinced = (w * convinced + (1 - w) * base["convinced"]) if self.prepaid else completed
         spent[:, 0] = 0.0
         for mode in ("part", "full"):
             index = [i for i, offer in enumerate(self.offers) if offer.mode == mode]

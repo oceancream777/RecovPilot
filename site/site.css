@@ -109,3 +109,18 @@ footer{padding-block:28px 48px;color:var(--soft);font-size:14px;border-top:1px s
 .rivalrow{grid-template-columns:88px minmax(0,1fr)}.rivalrow>:nth-child(n+3){grid-column:2;justify-self:start}}
 @media(max-width:480px){.proof .figures{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* results tables */
+.results{padding-block:8px 32px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+.tablewrap table{width:100%;border-collapse:collapse;min-width:640px;font-size:15.5px}
+.tablewrap th,.tablewrap td{padding:12px 14px;text-align:start;border-bottom:1px solid var(--line);vertical-align:top}
+.tablewrap thead th{font-size:14px;color:var(--soft);font-weight:600;background:var(--field)}
+.tablewrap tbody th{font-weight:700;white-space:nowrap}
+.tablewrap tr:last-child>*{border-bottom:0}
+.tablewrap tr.us{background:color-mix(in srgb,var(--pick) 10%,transparent)}
+.tablewrap tr.us th,.tablewrap tr.us td b{color:var(--pick)}
+.tablewrap td small{display:block;color:var(--soft)}
+.tablewrap select{font:inherit;padding:4px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;max-width:100%}
+.tablewrap .num{text-align:end;white-space:nowrap}
+.tablewrap .no{color:var(--soft)}
